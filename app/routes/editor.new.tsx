@@ -12,7 +12,7 @@ export function meta(_: Route.MetaArgs) {
   return [{ title: "New publication · Editor · 540 Daily" }, NOINDEX_META];
 }
 
-const EMPTY: PublicationFormValues = { type: "story", title: "", summary: "", bodyMarkdown: "", category: "", tags: "", sources: "", sourcePublishedAt: "" };
+const EMPTY: PublicationFormValues = { type: "story", title: "", summary: "", bodyMarkdown: "", category: "", tags: "", sources: "", sourcePublishedAt: "", importance: "normal" };
 
 export async function loader({ request, context }: Route.LoaderArgs) {
   const services = context.get(servicesContext);

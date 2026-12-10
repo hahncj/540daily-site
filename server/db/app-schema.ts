@@ -9,6 +9,7 @@ const timestamp = (name: string) => integer(name, { mode: "timestamp_ms" });
 export const ROLE_VALUES = ["reader", "editor", "owner"] as const;
 export const PUBLICATION_TYPES = ["story", "report"] as const;
 export const PUBLICATION_STATUSES = ["draft", "published", "unpublished"] as const;
+export const PUBLICATION_IMPORTANCE = ["high", "normal"] as const;
 export const ACTOR_KINDS = ["member", "agent"] as const;
 export const CREDENTIAL_KINDS = ["oauth", "api_key"] as const;
 export const ATTACHMENT_STATUSES = ["pending", "ready", "rejected"] as const;
@@ -150,6 +151,7 @@ export const publications = sqliteTable(
       .references(() => categories.id),
     sources: text("sources", { mode: "json" }).$type<PublicationSource[]>().notNull().default(sql`'[]'`),
     sourcePublishedAt: timestamp("source_published_at"),
+    importance: text("importance", { enum: PUBLICATION_IMPORTANCE }).notNull().default("normal"),
     status: text("status", { enum: PUBLICATION_STATUSES }).notNull(),
     revision: integer("revision").notNull().default(1),
     // Creator identity. Editor changes never change these.

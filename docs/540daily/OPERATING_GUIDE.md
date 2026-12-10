@@ -84,6 +84,10 @@ Open the publication, change it, and **Save** (for drafts) or **Save and update 
 
 Set the preferred order of categories on the public homepage with **Add**, **Remove**, **Move up**, and **Move down**. The homepage shows only categories with items published in the last 24 hours: listed categories first, in your order, then any other category with recent items, newest first. A listed category with nothing recent is hidden until it gets a new item. Members who saved their own home page panels are not affected; members who never changed theirs follow your order.
 
+### Top stories (home page)
+
+The top of every home page lists up to 8 **Top stories**, built live from published items in the reader's timeframe (and interest filter, for members): **high importance** first, then newest, with at most 2 from one category. Nothing has to be published or refreshed for it: a new or updated story shows on the next page load, and an unpublished story drops out at once. To lead with a story, tick **High importance** on its edit page (agents send `importance: "high"`). The list is hidden when nothing is recent. It replaces the agent-written daily briefing; agents publish individual stories only.
+
 ## 4. Members' own tasks (`/account`)
 
 - See and disconnect your own MCP connections.

@@ -20,6 +20,10 @@ export const PUBLICATION_TYPES = ["story", "report"] as const;
 export type PublicationType = (typeof PUBLICATION_TYPES)[number];
 export const PUBLICATION_STATUSES = ["draft", "published", "unpublished"] as const;
 export type PublicationStatus = (typeof PUBLICATION_STATUSES)[number];
+/** How prominently a publication is shown. `high` items lead the home page's Top stories. */
+export const PUBLICATION_IMPORTANCE = ["high", "normal"] as const;
+export type PublicationImportance = (typeof PUBLICATION_IMPORTANCE)[number];
+export const DEFAULT_IMPORTANCE: PublicationImportance = "normal";
 
 export const LIMITS = {
   externalId: 128,
@@ -54,7 +58,7 @@ const sourceSchema = z.object({
 
 /** Field shapes shared by create and update. MCP tools use these raw shapes; core runs the refined schemas. */
 export const publicationFieldsShape = {
-  type: z.enum(PUBLICATION_TYPES).describe("story or report. A daily briefing is a report tagged 'briefing'."),
+  type: z.enum(PUBLICATION_TYPES).describe("story or report."),
   title: notBlank(LIMITS.title),
   summary: notBlank(LIMITS.summary).describe("Plain text."),
   bodyMarkdown: z
@@ -80,6 +84,12 @@ export const publicationFieldsShape = {
     .nullable()
     .optional()
     .describe("When the source was published (ISO 8601). Separate from the 540 Daily publication time."),
+  importance: z
+    .enum(PUBLICATION_IMPORTANCE)
+    .optional()
+    .describe(
+      "high for the few stories that matter most right now (major breaking news, or news that directly affects readers); normal otherwise (the default). High items lead the home page's Top stories. Use high sparingly.",
+    ),
 };
 
 /** Agent create: externalId is required. */
@@ -112,6 +122,7 @@ export type PublicationContent = {
   sources: Array<{ url: string; label?: string }>;
   attachmentIds: string[];
   sourcePublishedAt: Date | null;
+  importance: PublicationImportance;
 };
 
 type ParsedFields = z.output<typeof fullFieldsSchema>;
@@ -141,6 +152,7 @@ function normalizeContent(p: ParsedFields, attachmentRefs: MarkdownRenderer["att
     sources: (p.sources ?? []).map((s) => (s.label ? { url: s.url, label: s.label } : { url: s.url })),
     attachmentIds,
     sourcePublishedAt: p.sourcePublishedAt ? new Date(p.sourcePublishedAt) : null,
+    importance: p.importance ?? DEFAULT_IMPORTANCE,
   });
 }
 
@@ -162,13 +174,17 @@ export function fromSnapshot(s: ContentSnapshot): PublicationContent {
     sources: s.sources ?? [],
     attachmentIds: s.attachmentIds ?? [],
     sourcePublishedAt: s.sourcePublishedAt ? new Date(s.sourcePublishedAt) : null,
+    // Snapshots written before importance existed are normal.
+    importance: s.importance ?? DEFAULT_IMPORTANCE,
   };
 }
 
 
 /** Canonical create-payload hash for retry protection: same member + externalId + payload → replay. */
 export async function createPayloadHash(externalId: string, content: PublicationContent): Promise<string> {
-  return sha256Hex(canonicalJson({ externalId, ...toSnapshot(content) }));
+  // The default importance is left out, so receipts written before the field existed still match a replay.
+  const { importance, ...rest } = toSnapshot(content);
+  return sha256Hex(canonicalJson({ externalId, ...rest, ...(importance === DEFAULT_IMPORTANCE ? {} : { importance }) }));
 }
 
 /** Equal content; category and tags compare by normalized name (they resolve to the same rows); sets ignore order. */
@@ -195,6 +211,7 @@ export type Publication = {
   sources: Array<{ url: string; label?: string }>;
   attachmentIds: string[];
   sourcePublishedAt: Date | null;
+  importance: PublicationImportance;
   status: PublicationStatus;
   revision: number;
   createdBy: Creator;
@@ -217,6 +234,9 @@ export type Revision = RevisionSummary & { content: PublicationContent };
 export type Page<T> = { items: T[]; total: number; page: number; pageSize: number };
 export const PAGE_SIZE = 20;
 export const PANEL_SIZE = 5;
+/** Home page Top stories: how many in all, and at most how many from one category. */
+export const TOP_STORIES_SIZE = 8;
+export const TOP_STORIES_PER_CATEGORY = 2;
 const HOUR_MS = 60 * 60 * 1000;
 export const RELATED_SIZE = 5;
 
@@ -292,6 +312,11 @@ export interface PublicationsRepository {
    * `since`. Categories with no such item are absent. Map order: by each category's newest item, newest first.
    */
   recentPublishedPerCategory(filter: { since: Date; perCategory: number; tagIds?: readonly string[] }): Promise<Map<string, PublicationListItem[]>>;
+  /**
+   * Published items from at or after `since` (any of `tagIds`, when given): high importance first, then
+   * newest. At most `perCategory` from one category and `limit` in all.
+   */
+  topPublished(filter: { since: Date; limit: number; perCategory: number; tagIds?: readonly string[] }): Promise<PublicationListItem[]>;
   listAll(filter: { status?: PublicationStatus; creatorUserId?: string; limit: number; offset: number }): Promise<{ items: PublicationListItem[]; total: number }>;
 }
 
@@ -404,6 +429,7 @@ export function createPublications({ repo, attachments, markdown, audit, failure
       sources: p.sources,
       attachmentIds: p.attachmentIds,
       sourcePublishedAt: p.sourcePublishedAt,
+      importance: p.importance,
     };
   }
 
@@ -659,6 +685,14 @@ export function createPublications({ repo, attachments, markdown, audit, failure
      */
     recentPerCategory: (windowHours: number, tagIds?: readonly string[], perCategory = PANEL_SIZE) =>
       repo.recentPublishedPerCategory({ since: new Date(now().getTime() - windowHours * HOUR_MS), perCategory, tagIds }),
+
+    /**
+     * Home page Top stories, built live from published items in the last `windowHours`: high importance
+     * first, then newest, with a per-category cap so one section cannot fill the list. Unpublished items
+     * drop out at once because only published rows are read.
+     */
+    topStories: (windowHours: number, tagIds?: readonly string[], limit = TOP_STORIES_SIZE, perCategory = TOP_STORIES_PER_CATEGORY) =>
+      repo.topPublished({ since: new Date(now().getTime() - windowHours * HOUR_MS), limit, perCategory, tagIds }),
 
     /** The newest published items site-wide, for a home page with nothing recent. */
     async newestPublished(limit = PANEL_SIZE): Promise<PublicationListItem[]> {

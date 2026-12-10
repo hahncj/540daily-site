@@ -29,6 +29,8 @@ export type PublicationFormValues = {
   tags: string;
   sources: string;
   sourcePublishedAt: string;
+  /** "high" when the Top story box is ticked; anything else saves as normal. */
+  importance: string;
 };
 
 const text = (form: FormData, name: string) => {
@@ -46,6 +48,7 @@ export function readPublicationForm(form: FormData): PublicationFormValues {
     tags: text(form, "tags"),
     sources: text(form, "sources").replace(/\r\n/g, "\n"),
     sourcePublishedAt: text(form, "sourcePublishedAt").trim(),
+    importance: text(form, "importance") === "high" ? "high" : "normal",
   };
 }
 
@@ -81,6 +84,7 @@ export function toPublicationInput(values: PublicationFormValues) {
     tags: splitTags(values.tags),
     sources: parseSources(values.sources),
     sourcePublishedAt: values.sourcePublishedAt || null,
+    importance: values.importance,
   };
 }
 
@@ -88,7 +92,7 @@ function dateOnly(d: Date | null): string {
   return d ? d.toISOString().slice(0, 10) : "";
 }
 
-export function valuesFromContent(c: Pick<PublicationContent, "type" | "title" | "summary" | "bodyMarkdown" | "tags" | "sources" | "sourcePublishedAt"> & { category: string }): PublicationFormValues {
+export function valuesFromContent(c: Pick<PublicationContent, "type" | "title" | "summary" | "bodyMarkdown" | "tags" | "sources" | "sourcePublishedAt" | "importance"> & { category: string }): PublicationFormValues {
   return {
     type: c.type,
     title: c.title,
@@ -98,6 +102,7 @@ export function valuesFromContent(c: Pick<PublicationContent, "type" | "title" |
     tags: c.tags.join(", "),
     sources: c.sources.map((s) => (s.label ? `${s.url} ${s.label}` : s.url)).join("\n"),
     sourcePublishedAt: dateOnly(c.sourcePublishedAt),
+    importance: c.importance,
   };
 }
 

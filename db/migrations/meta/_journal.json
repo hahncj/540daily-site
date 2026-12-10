@@ -29,6 +29,13 @@
       "when": 1794934676836,
       "tag": "0003_agent_prompts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796930268109,
+      "tag": "0004_publication_importance",
+      "breakpoints": true
     }
   ]
 }

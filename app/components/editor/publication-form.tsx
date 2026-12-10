@@ -111,7 +111,7 @@ export function PublicationForm({
           ))}
         </div>
         <p className="field-hint" id="field-type-hint">
-          Reports need a body. A daily briefing is a report tagged “briefing”.
+          Stories can be short; reports need a body.
         </p>
         <FieldError id="field-type-error" errors={typeErrors} />
       </fieldset>
@@ -146,6 +146,23 @@ export function PublicationForm({
       <TextField name="tags" label="Tags" values={values} errors={errors} hint="Separate tags with commas. Up to 20." />
       <TextField name="sources" label="Sources" values={values} errors={errors} multiline rows={3} hint="One per line: the http(s) link, then an optional label. Links are not fetched." />
       <TextField name="sourcePublishedAt" label="Source date" values={values} errors={errors} type="date" hint="When the source was published. Separate from the 540 Daily publication time. A time the agent sent is kept unless you change the date." />
+      <div className="field">
+        <label className="radio" htmlFor="field-importance">
+          <input
+            type="checkbox"
+            id="field-importance"
+            name="importance"
+            value="high"
+            defaultChecked={values.importance === "high"}
+            aria-describedby="field-importance-hint"
+          />{" "}
+          High importance
+        </label>
+        <p className="field-hint" id="field-importance-hint">
+          High-importance stories lead the home page’s Top stories. Use it for the few that matter most.
+        </p>
+        <FieldError id="field-importance-error" errors={errors.importance} />
+      </div>
 
       <div className="form-actions">
         <button type="submit" className="button" name="intent" value="preview" disabled={busy}>

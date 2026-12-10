@@ -70,7 +70,8 @@ export async function seedTestData(env: Record<string, string>): Promise<SeedInf
   clock = recentStart;
 
   for (let i = 1; i <= 6; i++) await publish({ type: "story", title: `Test data: technology story ${i}`, category: "Technology", tags: ["e2e"] });
-  await publish({ type: "story", title: "Test data: business pelican update", category: "Business" });
+  // Older than most recent items, but high importance, so it leads Top stories.
+  await publish({ type: "story", title: "Test data: business pelican update", category: "Business", importance: "high" });
   await publish({ type: "report", title: "Test data: finance briefing", category: "Finance", bodyMarkdown: "Test data report body.", tags: ["briefing"] });
 
   const chart = await upload("Test data chart");

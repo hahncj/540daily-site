@@ -138,7 +138,7 @@ import { z } from "zod";
 
 export const publicationCreateShape = {
   externalId: z.string().min(1).max(128).describe("Your unique ID for this publication. Resending it is safe."),
-  type: z.enum(["story", "report"]).describe("story or report. A daily briefing is a report tagged 'briefing'."),
+  type: z.enum(["story", "report"]).describe("story or report."),
   title: z.string().trim().min(1).max(200),
   summary: z.string().trim().min(1).max(1000).describe("Plain text."),
   bodyMarkdown: z.string().max(100_000).optional().describe("Required for reports."),

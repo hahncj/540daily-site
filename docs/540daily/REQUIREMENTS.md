@@ -123,6 +123,7 @@ Field limits and metadata choices are defaults. Enforce the same schema for edit
 | `sources` | Optional, up to 20 HTTP(S) links with optional labels; do not fetch them automatically |
 | `attachmentIds` | Optional, up to 20 authorized uploaded assets referenced by the Markdown |
 | `sourcePublishedAt` | Optional source date; separate from app publication time |
+| `importance` | Optional `high` or `normal` (default); orders the home page's Top stories (added 2026-12-10, owner decision) |
 | Server fields | ID, creator member and client/key label, status, revision number, created/published/updated timestamps, change actor |
 
 Defaults:

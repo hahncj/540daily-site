@@ -11,6 +11,7 @@ export const listColumns = {
   type: publications.type,
   title: publications.title,
   summary: publications.summary,
+  importance: publications.importance,
   status: publications.status,
   revision: publications.revision,
   createdAt: publications.createdAt,
@@ -30,6 +31,7 @@ export type ListRow = {
   type: PublicationListItem["type"];
   title: string;
   summary: string;
+  importance: PublicationListItem["importance"];
   status: PublicationListItem["status"];
   revision: number;
   createdAt: Date;
@@ -76,6 +78,7 @@ export function toListItem(r: ListRow, tagList: Tag[]): PublicationListItem {
     type: r.type,
     title: r.title,
     summary: r.summary,
+    importance: r.importance,
     category: { id: r.categoryId, name: r.categoryName, slug: r.categorySlug },
     tags: tagList,
     status: r.status,

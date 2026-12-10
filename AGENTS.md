@@ -76,6 +76,12 @@ Daily story prompt notes:
 - Agents read it with the MCP tool `get_daily_story_prompt`, `GET /api/v1/prompts/daily-story`, or the MCP prompt `daily_story` (`prompts/get`, optional `focus`). Tools and prompts with `visibleTo` in `server/mcp/server.ts` are listed only to agents that pass it; `instructionsFor(principal)` adds owner-only instructions.
 - The owner screen is the `#daily-prompt` section of `/owner`. That route's `shouldRevalidate` reloads after prompt actions even when refused, so a conflict shows the newer revision and keeps the draft.
 
+Top stories and importance notes:
+
+- Publications have an `importance` field (`high` | `normal`, default `normal`; migration `0004`). It is part of the revision snapshot. The default is left out of the create payload hash, so receipts written before the field existed still replay.
+- `publications.topStories(windowHours, tagIds)` feeds the home page's Top stories (`app/components/top-stories.tsx`): high first, then newest, at most `TOP_STORIES_PER_CATEGORY` per category and `TOP_STORIES_SIZE` in all. It is built on every load; there is no stored summary and no agent-written briefing.
+- Plan for the rest (section prompts, section run status): `docs/540daily/SECTION_AGENTS_PLAN.md`.
+
 ## Document authority (read before building)
 
 1. [docs/540daily/BUILD_PROMPT.md](docs/540daily/BUILD_PROMPT.md): entry point and build workflow. [docs/540daily/BUILD_PLAN.md](docs/540daily/BUILD_PLAN.md) splits the build into stages and parallel lanes; stay inside your lane's folders.
