@@ -16,6 +16,7 @@ export const INSTRUCTIONS = `This is 540 Daily, a public news and research site.
 - To change one of your publications, call update_publication with expectedRevision set to the revision from your last read. You can only update publications your member created.
 - Upload images with prepare_attachment_upload, PUT the raw bytes to the returned uploadUrl, then reference them in Markdown as ![alt text](attachment:ID).
 - Every publication needs a category. Pick the category that best fits the content; a new name creates a new category automatically. Any category with recently published items appears on the homepage.
+- Publish individual stories. The homepage builds its own Top stories list from published stories, so do not publish a separate summary or briefing. Set importance to high only for the few stories that matter most right now; otherwise leave it out.
 - Failures are tool results with isError true and a status: validation_failed, forbidden, not_found, conflict, too_large, rate_limited, or unavailable.`;
 
 /** Added for the owner's agents, who can read the daily story prompt. */
@@ -143,7 +144,7 @@ function registerDailyStoryPrompt(server: McpServer, services: Services, princip
     "daily_story",
     {
       title: "Run the daily story edition",
-      description: "Research, write, and publish today's 540 Daily stories and briefing, following the owner's saved daily story prompt.",
+      description: "Research, write, and publish 540 Daily stories, following the owner's saved daily story prompt.",
       argsSchema: z.object({
         focus: z.string().max(FOCUS_MAX_LENGTH).optional().describe("Optional note for this run only, such as \"sports only today\"."),
       }),

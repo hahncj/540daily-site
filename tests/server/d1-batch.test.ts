@@ -174,6 +174,28 @@ describe("layout and limits on D1", () => {
     expect((await timed.preferences.home(reader)).windowHours).toBe(72);
   });
 
+  it("Top stories rank high importance first with a per-category cap, and an importance update is a new revision", async () => {
+    // A clock years ahead (past the timeframe test's), so items from other tests are never "recent".
+    const clock = testClock("2031-01-01T12:00:00.000Z");
+    const timed = servicesOnD1(clock.now);
+    const editor = await memberActor(timed, "d1-top@example.test", "editor");
+    const create = async (category: string, importance?: "high") => {
+      clock.advance(60_000);
+      const out = await timed.publications.create(editor, storyInput({ category, ...(importance ? { importance } : {}) }), { publish: true });
+      if (!out.ok) throw new Error(out.message);
+      return out.value.publication;
+    };
+    const high = await create("D1 Top A", "high");
+    await create("D1 Top A");
+    const a3 = await create("D1 Top A");
+    const b = await create("D1 Top B");
+    expect((await timed.publications.topStories(24)).map((p) => p.id)).toEqual([high.id, b.id, a3.id]);
+
+    const raised = await timed.publications.update(editor, b.id, { expectedRevision: b.revision, importance: "high" });
+    expect(raised.ok && raised.value).toMatchObject({ importance: "high", revision: b.revision + 1 });
+    expect((await timed.publications.topStories(24)).map((p) => p.id)).toEqual([b.id, high.id, a3.id]);
+  });
+
   it("agent write limits return 429 once the shared counter is full", async () => {
     const frozen = testClock(new Date().toISOString());
     const limited = servicesOnD1(frozen.now, { ...config, rateLimits: { ...config.rateLimits, writes: 2 } });

@@ -131,6 +131,10 @@ export default function History({ loaderData, actionData }: Route.ComponentProps
                 <dt>Source date</dt>
                 <dd>{selected.content.sourcePublishedAt ?? "None"}</dd>
               </div>
+              <div>
+                <dt>Importance</dt>
+                <dd>{selected.content.importance === "high" ? "High" : "Normal"}</dd>
+              </div>
             </dl>
             <h3>{selected.content.title}</h3>
             <p>{selected.content.summary}</p>

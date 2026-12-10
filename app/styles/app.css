@@ -1132,3 +1132,59 @@ h2.publication-item__title {
 .search-results[aria-busy="true"] .publication-list {
   opacity: 0.6;
 }
+
+/* Home page Top stories: a short live list above the category rows. */
+.top-stories {
+  margin: 0 0 var(--space-8);
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--color-text);
+}
+.top-stories__title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-lg);
+}
+.top-stories__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+.top-story {
+  min-width: 0;
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+.top-story__meta {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.top-story__title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+.top-story__title a {
+  color: var(--color-text);
+  text-decoration: none;
+}
+.top-story__title a:hover {
+  text-decoration: underline;
+  color: var(--color-accent);
+}
+.top-story__summary {
+  margin: 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+@media (min-width: 40rem) {
+  .top-stories__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4) var(--space-6);
+  }
+}

@@ -127,7 +127,7 @@ fieldset.field {
   font-weight: 600;
   padding: 0;
 }
-.field input:not([type="radio"]),
+.field input:not([type="radio"]):not([type="checkbox"]),
 .field textarea {
   width: 100%;
 }

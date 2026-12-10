@@ -41,6 +41,21 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expectAccessible(page);
     });
 
+    test("Top stories lead the homepage: high importance first, a few per category, published only", async ({ page }) => {
+      await page.goto("/");
+      const top = page.getByRole("region", { name: "Top stories" });
+      const items = top.getByRole("listitem");
+      await expect(items.first().getByRole("link", { name: "Test data: business pelican update" })).toBeVisible();
+      await expect(top.getByRole("link", { name: /Test data: archive item/ })).toHaveCount(2);
+      await expect(top.getByText("Test data: unpublished walrus story")).toHaveCount(0);
+      // It sits above the category rows.
+      const topBox = await top.boundingBox();
+      const firstRow = await page.locator(".category-row").first().boundingBox();
+      expect(topBox!.y).toBeLessThan(firstRow!.y);
+      await expectNoHorizontalScroll(page);
+      await expectAccessible(page);
+    });
+
     test("A1: detail page shows body, image, sources, and related items", async ({ page }) => {
       await page.goto("/");
       // The report may also lead the page, so open it from its category panel.

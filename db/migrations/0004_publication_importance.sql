@@ -1,0 +1,1 @@
+ALTER TABLE `publications` ADD `importance` text DEFAULT 'normal' NOT NULL;

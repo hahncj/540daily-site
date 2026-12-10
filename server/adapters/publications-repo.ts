@@ -59,12 +59,33 @@ export function createPublicationsRepository(db: Database): PublicationsReposito
     bodyMarkdown: w.content.bodyMarkdown,
     sources: w.content.sources,
     sourcePublishedAt: w.content.sourcePublishedAt,
+    importance: w.content.importance,
     categoryId: idByName("category", w.categoryKey),
     status: w.status,
     publishedAt: w.publishedAt,
     updatedAt: w.at,
     updatedByUserId: w.actor.userId,
   });
+
+  /** Published rows, optionally limited to categories, a start time, and any of some tags. */
+  function publishedWhere({ categoryIds, since, tagIds }: { categoryIds?: readonly string[]; since?: Date; tagIds?: readonly string[] }) {
+    return and(
+      eq(publications.status, "published"),
+      categoryIds ? inList(publications.categoryId, [...categoryIds]) : undefined,
+      since ? gte(publications.publishedAt, since) : undefined,
+      tagIds && tagIds.length > 0
+        ? exists(
+            db
+              .select({ one: sql`1` })
+              .from(publicationTags)
+              .where(and(eq(publicationTags.publicationId, publications.id), inList(publicationTags.tagId, [...tagIds]))),
+          )
+        : undefined,
+    );
+  }
+
+  /** High importance sorts first; then the given recency order. */
+  const highFirst = sql`case when ${publications.importance} = 'high' then 0 else 1 end`;
 
   /**
    * Up to `perCategory` newest published items per category, as one query. Limited to `categoryIds`
@@ -89,21 +110,7 @@ export function createPublicationsRepository(db: Database): PublicationsReposito
         rn: sql<number>`row_number() over (partition by ${publications.categoryId} order by ${publications.publishedAt} desc, ${publications.id} desc)`.as("rn"),
       })
       .from(publications)
-      .where(
-        and(
-          eq(publications.status, "published"),
-          categoryIds ? inList(publications.categoryId, [...categoryIds]) : undefined,
-          since ? gte(publications.publishedAt, since) : undefined,
-          tagIds && tagIds.length > 0
-            ? exists(
-                db
-                  .select({ one: sql`1` })
-                  .from(publicationTags)
-                  .where(and(eq(publicationTags.publicationId, publications.id), inList(publicationTags.tagId, [...tagIds]))),
-              )
-            : undefined,
-        ),
-      )
+      .where(publishedWhere({ categoryIds, since, tagIds }))
       .as("ranked");
     const rows = await selectListRows(db)
       .innerJoin(ranked, eq(ranked.id, publications.id))
@@ -344,6 +351,23 @@ export function createPublicationsRepository(db: Database): PublicationsReposito
     },
 
     recentPublishedPerCategory: ({ since, perCategory, tagIds }) => newestPerCategory({ since, perCategory, tagIds }),
+
+    async topPublished({ since, limit, perCategory, tagIds }) {
+      const ranked = db
+        .select({
+          id: publications.id,
+          rn: sql<number>`row_number() over (partition by ${publications.categoryId} order by ${highFirst}, ${publications.publishedAt} desc, ${publications.id} desc)`.as("rn"),
+        })
+        .from(publications)
+        .where(publishedWhere({ since, tagIds }))
+        .as("ranked");
+      const rows = await selectListRows(db)
+        .innerJoin(ranked, eq(ranked.id, publications.id))
+        .where(lte(ranked.rn, perCategory))
+        .orderBy(highFirst, desc(publications.publishedAt), desc(publications.id))
+        .limit(limit);
+      return withTags(db, rows as unknown as ListRow[]);
+    },
 
     async listAll({ status, creatorUserId, limit, offset }) {
       const where = and(status ? eq(publications.status, status) : undefined, creatorUserId ? eq(publications.createdByUserId, creatorUserId) : undefined);
